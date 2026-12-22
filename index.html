@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100915">
+  <meta name="description" content="Make a living portrait from tiny flowers. Add a personal note and save a card that blooms when touched.">
+  <title>Petal Field — an interactive flower portrait</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ctext y='40' font-size='45' fill='%23ffb2ca'%3E✿%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/></symbol>
+      <symbol id="contract" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+      <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+      <symbol id="note" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="m3 6 7.2 6a2.9 2.9 0 0 0 3.6 0L21 6M3 19l6.8-6.6m4.4 0L21 19"/></symbol>
+      <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></symbol>
+      <symbol id="spark" viewBox="0 0 24 24"><path d="M9.5 4.5C10.4 11 11 12 17 13.5c-6 1.2-6.6 2.6-7.5 8.5C8.4 16.1 8 14.7 2 13.5 8 12 8.4 11 9.5 4.5ZM18 1.5c.6 3.3 1 3.9 4 4.5-3 .7-3.4 1.2-4 4.5-.6-3.3-1-3.8-4-4.5 3-.6 3.4-1.2 4-4.5Z"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+      <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 4-4 3 3 5-6 5 6"/></symbol>
+      <symbol id="heart" viewBox="0 0 24 24"><path d="M20.5 5.7C18.3 3 14.2 3.4 12 6.3 9.8 3.4 5.7 3 3.5 5.7-1 11.6 7 17.1 12 21c5-3.9 13-9.4 8.5-15.3Z"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3a2.85 2.85 0 0 1 4 4L9 19l-5 1ZM15 5l4 4"/></symbol>
+    </defs>
+  </svg>
+  <main id="garden">
+    <canvas id="scene" role="img" aria-label="A heart woven from flowers. Brush to scatter them or tap to send a wave of petals."></canvas>
+    <header>
+      <div class="brand">
+        <svg class="emblem" viewBox="-22 -22 44 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="petal" x2=".3" y2="1"><stop stop-color="#ffe9df"/><stop offset=".48" stop-color="#ffafc6"/><stop offset="1" stop-color="#e66491"/></linearGradient>
+            <path id="leaf" fill="url(#petal)" d="M0-2C-2-4-6.8-11-5-16-3.4-21-1.5-19.5 0-18.7 2-20.1 5-20 5.5-15.2 6.4-10 2.2-4 0-2Z"/>
+          </defs>
+          <use href="#leaf" transform="rotate(0)"/><use href="#leaf" transform="rotate(40)"/><use href="#leaf" transform="rotate(80)"/><use href="#leaf" transform="rotate(120)"/><use href="#leaf" transform="rotate(160)"/><use href="#leaf" transform="rotate(200)"/><use href="#leaf" transform="rotate(240)"/><use href="#leaf" transform="rotate(280)"/><use href="#leaf" transform="rotate(320)"/>
+          <circle r="3.4" fill="#ffd68b"/>
+        </svg>
+        Petal Field
+      </div>
+      <div class="top-actions">
+        <button id="sound" type="button" class="round" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        <button id="fullscreen" type="button" class="round" aria-label="Enter fullscreen" title="Enter fullscreen"><svg><use href="#expand"/></svg></button>
+        <button class="primary editor" id="choose" type="button"><svg><use href="#upload"/></svg><span>Upload photo</span></button>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+    </header>
+    <div id="artbox" aria-hidden="true"></div>
+    <div id="signature">
+      <div class="title-line">
+        <span class="ornament" aria-hidden="true"></span>
+        <h1 id="caption">For you, <em>always.</em></h1>
+        <span class="ornament" aria-hidden="true"></span>
+      </div>
+      <div id="hint"><span id="gesture">Move to scatter</span><span class="dot"></span><span id="tap">Click to bloom</span></div>
+    </div>
+    <div class="dock" role="group" aria-label="Flower tools">
+      <button id="rebloom"><svg><use href="#spark"/></svg>Rebloom</button>
+      <button id="tune" class="editor"><svg><use href="#adjust"/></svg>Adjust</button>
+      <button id="write"><svg><use href="#note"/></svg><span>Add note</span></button>
+      <button id="download" class="editor"><svg><use href="#save"/></svg>Save</button>
+    </div>
+    <div id="drop" hidden><svg><use href="#upload"/></svg>Drop a photo to make it bloom</div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="settings-title">Adjust flowers</h2>
+    <div class="choice" id="sourceChoice" hidden>
+      <button data-source="photo"><svg><use href="#photo"/></svg>My photo</button>
+      <button data-source="heart"><svg><use href="#heart"/></svg>Floral heart</button>
+    </div>
+    <label class="trim" id="trimLabel" hidden><input type="checkbox" id="trim" checked>Floral corners</label>
+    <label class="slider" for="density">Flower density<output id="densityOut"></output><input id="density" type="range" min="15" max="100"></label>
+    <label class="slider" for="size">Bloom size<output id="sizeOut"></output><input id="size" type="range" min="60" max="155" step="5"></label>
+    <label class="slider" for="wind">Breeze<output id="windOut"></output><input id="wind" type="range" min="0" max="100"></label>
+    <div class="row"><button id="reset" class="text">Reset</button><button class="primary dismiss">Done</button></div>
+  </dialog>
+
+  <dialog id="letter" aria-labelledby="letter-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="letter-title">A note for you</h2>
+    <form id="form">
+      <label>Dedication<input type="text" id="dedication" maxlength="42" placeholder="For you, always." autocomplete="off"></label>
+      <label>Your note<textarea id="words" rows="4" maxlength="480" placeholder="My favorite memory of us…" ></textarea></label>
+      <button id="inspire" type="button"><svg><use href="#spark"/></svg>Give me a first line</button>
+      <label>From<input type="text" id="author" maxlength="44" placeholder="Your name" autocomplete="off"></label>
+      <div class="row"><button id="preview" class="text" type="button">Preview</button><button class="primary" type="submit">Save note</button></div>
+    </form>
+  </dialog>
+  <dialog id="read" aria-labelledby="read-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <canvas id="pressed" width="440" height="300" aria-hidden="true"></canvas>
+    <svg class="heart-icon"><use href="#heart"/></svg>
+    <h2 id="read-title"></h2><p id="bodyText"></p><p id="sender"></p>
+    <button id="editAgain" class="text editor"><svg><use href="#pencil"/></svg>Edit note</button>
+  </dialog>
+  <dialog id="options" aria-labelledby="options-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="options-title">Save your flowers</h2>
+    <button id="still" class="option"><svg><use href="#photo"/></svg><span>Save image<small>PNG with your dedication</small></span><svg><use href="#next"/></svg></button>
+    <button id="card" class="option"><svg><use href="#note"/></svg><span>Save interactive card<small>HTML with flowers, sound and your note</small></span><svg><use href="#next"/></svg></button>
+    <p id="privacy">Open the card in a browser. It works offline.</p>
+  </dialog>
+  <script id="renderer" src="./bloom.js"></script>
+  <script id="app" type="module" src="./app.js"></script>
+</body>
+</html>

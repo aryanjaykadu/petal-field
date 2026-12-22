@@ -1,0 +1,551 @@
+/* Two botanical layers share the same camera, wind and touch interactions. */
+'use strict';
+const TAU = Math.PI * 2;
+const limit = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const smooth = t => (t = limit(t), t * t * (3 - 2 * t));
+const randomSequence = seed => () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+
+function surface(width, height = width) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width));
+  canvas.height = Math.max(1, Math.round(height));
+  return canvas;
+}
+
+function glow(ctx, x, y, radius, color, opacity) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  g.addColorStop(0, 'rgba(' + color + ',' + opacity + ')');
+  g.addColorStop(.4, 'rgba(' + color + ',' + opacity * .45 + ')');
+  g.addColorStop(1, 'rgba(' + color + ',0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function sprite(ctx, img, x, y, size, angle, aspect, alpha) {
+  if (size < .3 || alpha <= .002) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.drawImage(img, -size * .5, -size * aspect * .5, size, size * aspect);
+  ctx.restore();
+}
+
+function prepareBouquet(image) {
+  const layer = surface(image.width, image.height);
+  const draw = layer.getContext('2d', {willReadFrequently:true});
+  draw.drawImage(image, 0, 0);
+  const frame = draw.getImageData(0, 0, layer.width, layer.height);
+  const p = frame.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const level = Math.max(p[i], p[i+1], p[i+2]);
+    p[i+3] *= smooth((level - 5) / 22);
+  }
+  draw.putImageData(frame, 0, 0);
+  return layer;
+}
+
+function botanicalAtlas(sheet) {
+  const flowers = [];
+  const w = sheet.width / 4, h = sheet.height / 4;
+  for (let i = 0; i < 16; i++) {
+    const tile = surface(144);
+    const ctx = tile.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sheet, i % 4 * w + 2, Math.floor(i / 4) * h + 2, w - 4, h - 4, 0, 0, 144, 144);
+    // The very edges of a neighboring petal can cross a cell boundary.
+    ctx.globalCompositeOperation = 'destination-in';
+    const fade = ctx.createRadialGradient(72, 72, 63, 72, 72, 73);
+    fade.addColorStop(0, '#fff');
+    fade.addColorStop(1, '#fff0');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 144, 144);
+    flowers.push(tile);
+  }
+  for (let i = 12; i < 16; i++) {
+    const fuzzy = surface(144);
+    const f = fuzzy.getContext('2d');
+    f.filter = 'blur(7px)';
+    f.drawImage(flowers[i], 14, 14, 116, 116);
+    flowers.push(fuzzy);
+  }
+  return flowers;
+}
+
+// Preserve the veins, petal edges and pollen centers when tinting with a photograph.
+function flowerMasks(atlas) {
+  return [0,1,2,3,4,6,8,9,10,11].map((index, k) => {
+    const size = 32;
+    const temp = surface(size);
+    const brush = temp.getContext('2d');
+    brush.imageSmoothingQuality = 'high';
+    brush.translate(16, 16);
+    brush.rotate(k * 2.411);
+    brush.drawImage(atlas[index], -16, -16, 32, 32);
+    const pixels = brush.getImageData(0, 0, size, size).data;
+    const relief = new Float32Array(size * size);
+    let sum = 0, weight = 0;
+    for (let j = 0; j < relief.length; j++) {
+      const n = j * 4;
+      relief[j] = pixels[n] * .45 + pixels[n+1] * .4 + pixels[n+2] * .15;
+      sum += pixels[n+3] * relief[j];
+      weight += pixels[n+3];
+    }
+    const avg = sum / Math.max(1, weight);
+    for (let j = 0; j < relief.length; j++) {
+      relief[j] = limit(1.04 + (relief[j] - avg) * .0058, .43, 1.56);
+    }
+    return {pixels, relief};
+  });
+}
+
+function pigmentSheet(cells, masks) {
+  const columns = 64, step = 34;
+  const atlas = surface(columns * step, Math.ceil(cells.length / columns) * step);
+  const ctx = atlas.getContext('2d');
+  const layer = ctx.createImageData(atlas.width, atlas.height);
+  const dest = layer.data;
+  for (let i = 0; i < cells.length; i++) {
+    const flower = cells[i];
+    const {r,g,b,mask} = flower;
+    const {pixels, relief} = masks[mask];
+    flower.sx = i % columns * step + 1;
+    flower.sy = Math.floor(i / columns) * step + 1;
+    for (let row = 0; row < 32; row++) {
+      let write = ((flower.sy + row) * atlas.width + flower.sx) * 4;
+      for (let j = row * 32; j < (row + 1) * 32; j++, write += 4) {
+        const alpha = pixels[j*4 + 3];
+        if (!alpha) continue;
+        const light = relief[j], shine = Math.max(0, light - 1.15) * 45;
+        dest[write] = r * light + shine;
+        dest[write+1] = g * light + shine;
+        dest[write+2] = b * light + shine;
+        dest[write+3] = alpha;
+      }
+    }
+  }
+  ctx.putImageData(layer, 0, 0);
+  return atlas;
+}
+
+class FlowerScene {
+  constructor(canvas, settings, onBloom) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', {alpha:false});
+    this.settings = settings;
+    this.onBloom = onBloom;
+    this.pulses = [];
+    this.sparks = [];
+    this.motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+    this.cursor = {x:0, y:0, tx:0, ty:0, force:0, active:false};
+    this.last = 0;
+    this.time = 0;
+    this.started = -100;
+    this.windTime = 0;
+    this.holdStart = null;
+    this.reveal = 0;
+    this.resize();
+    const track = e => {
+      const p = this.cursor;
+      const rect = canvas.getBoundingClientRect();
+      p.tx = e.clientX - rect.left;
+      p.ty = e.clientY - rect.top;
+      if (!p.active) {p.x = p.tx; p.y = p.ty;}
+      p.active = true;
+    };
+    canvas.addEventListener('pointermove', track);
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      track(e);
+      this.holdStart = this.time;
+      this.pulse(this.cursor.tx, this.cursor.ty);
+    });
+    for (const event of ['pointerleave','pointercancel','pointerup']) {
+      canvas.addEventListener(event, e => {
+        this.holdStart = null;
+        if (e.pointerType !== 'mouse' || event !== 'pointerup') this.cursor.active = false;
+      });
+    }
+    window.addEventListener('blur', () => { this.cursor.active = false; this.holdStart = null; });
+    this.request = this.frame.bind(this);
+    requestAnimationFrame(this.request);
+  }
+
+  init(heart, atlas) {
+    this.heart = heart ? prepareBouquet(heart) : null;
+    this.tiles = botanicalAtlas(atlas);
+    this.masks = flowerMasks(this.tiles);
+    this.setPhoto(null, false);
+  }
+
+  setPhoto(photo, animate = true) {
+    this.photo = photo;
+    this.reveal = 0;
+    this.holdStart = null;
+    this.canvas.setAttribute('aria-label', (photo ? 'Your photo made of tiny flowers.' : 'A heart woven from rose, peach and lavender flowers.') + ' Brush to scatter or tap to bloom.');
+    this.resize();
+    if (animate) this.rebloom();
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    this.w = Math.max(1, rect.width);
+    this.h = Math.max(1, rect.height);
+    this.dpr = Math.min(devicePixelRatio || 1, 2.4, Math.sqrt(5000000 / (this.w * this.h)));
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+    const area = document.querySelector('#artbox').getBoundingClientRect();
+    const caption = document.querySelector('#caption').getBoundingClientRect();
+    const ratio = this.photo ? this.photo.width / this.photo.height : 1.14;
+    const availableH = Math.max(60, Math.min(area.height, caption.height ? caption.top - area.top - 14 : area.height));
+    const availableW = Math.min(area.width, this.photo ? this.w * .84 : this.w * .77 + 62);
+    const width = Math.min(availableW, availableH * ratio);
+    const height = width / ratio;
+    const centerY = area.top + availableH * (this.w <= 620 && availableH > height ? .55 : .5);
+    const centerX = area.left + area.width / 2;
+    this.box = {left:centerX-width/2, top:centerY - height / 2, width, height, x:centerX, y:centerY};
+    this.background();
+    if (this.tiles) this.rebuild();
+  }
+
+  background() {
+    const {w,h,box} = this;
+    const rand = randomSequence(3045);
+    const bg = this.back = surface(this.canvas.width, this.canvas.height);
+    const ctx = bg.getContext('2d');
+    ctx.scale(this.dpr, this.dpr);
+    ctx.fillStyle = '#0b0811';
+    ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(w*.5, box.y);
+    ctx.scale(Math.max(w * .65, box.width), Math.max(h * .65, box.height));
+    glow(ctx, -.12, -.04, .95, '106,33,64', .54);
+    glow(ctx, .25, 0, .75, '78,43,112', .36);
+    glow(ctx, -.23, -.11, .52, '153,40,65', .32);
+    ctx.restore();
+    const area = w * h;
+    for (let i=0; i<Math.min(3200, area/440); i++) {
+      const x = rand()*w, y = rand()*h;
+      const r = .2 + Math.pow(rand(), 6)*1.08;
+      ctx.fillStyle = 'rgba(255,218,213,' + (.07 + rand()**3*.5) + ')';
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,TAU);
+      ctx.fill();
+      if (r > 1.14) glow(ctx,x,y,5+rand()*9,'255,133,161',.16);
+    }
+    this.lights = [];
+    for (let i=0;i<Math.max(45, Math.min(185, area / 5700));i++) {
+      const x = rand() * w, y = rand() * h;
+      this.lights.push({x, y, r:.45 + rand()**4 * 1.45, phase:rand()*TAU, star:i%13 === 0});
+    }
+    this.drifters = [];
+    const spread = Math.min(1.2, w / 1000 + .3);
+    for (let i=0;i<Math.min(92, Math.max(32, area/15000));i++) {
+      const depth = rand();
+      const left = i % 2 === 0;
+      const x = (left ? .5 - rand()*.56 : .5 + rand()*.56) * w;
+      const y = rand() * h;
+      const far = Math.abs(x - w*.5) > box.width*.41;
+      const front = depth > .85 && far;
+      this.drifters.push({x,y,spin:rand()*TAU,phase:rand()*TAU,
+        scale:(front ? 35 + rand()*50 : 5 + depth**2*28) * spread,
+        alpha:front ? .32 + rand()*.42 : .26 + .58*depth,
+        index:12 + (i%4) + (front ? 4 : 0),speed:.3+rand()*.65});
+    }
+  }
+
+  rebuild() {
+    this.cells = [];
+    this.paint = null;
+    this.border = [];
+    const {width,height,left,top,x:cx,y:cy} = this.box;
+    if (this.photo) {
+      // The density is independent of device pixel ratio, so a card stays detailed on phones.
+      const target = Math.min(16400, 950 + this.settings.density ** 1.97 * 1.74);
+      const gap = Math.sqrt(width * height / target);
+      const rows = limit(Math.round(height/gap),1,1800);
+      const cols = limit(Math.round(width/gap),1,1800);
+      const sample = surface(Math.min(1850,cols*4), Math.min(1850,rows*4));
+      const draw = sample.getContext('2d');
+      draw.imageSmoothingQuality = 'high';
+      draw.drawImage(this.photo,0,0,sample.width,sample.height);
+      const colors = draw.getImageData(0,0,sample.width,sample.height).data;
+      const rand = randomSequence(9332);
+      for (let j=0;j<rows;j++) {
+        for (let i=0;i<cols;i++) {
+          const u = (i + .5 + (rand()-.5)*.64 + (j%2-.5)*.34) / cols;
+          const v = (j + .5 + (rand()-.5)*.62) / rows;
+          const sampleId = 4 * (Math.floor(v*sample.height)*sample.width + Math.floor(u*sample.width));
+          if (colors[sampleId+3] < 16) continue;
+          const x = left + width*u, y = top + height*v;
+          const edge = Math.min(u*cols, (1-u)*cols, v*rows, (1-v)*rows);
+          const brightness = Math.max(colors[sampleId],colors[sampleId+1],colors[sampleId+2]);
+          const depth = (.56+.44*smooth(brightness/38)) * colors[sampleId+3]/255;
+          this.cells.push({x, y, r:colors[sampleId],g:colors[sampleId+1],b:colors[sampleId+2],
+            alpha:depth * (.16+.84*smooth(edge/3.7)),
+            mask:Math.floor(rand()*this.masks.length), size:gap*(1.2+rand()*.61),
+            phase:rand()*TAU, delay:Math.hypot(u-.5,v-.5)*.9+rand()*.19});
+        }
+      }
+      this.paint = pigmentSheet(this.cells, this.masks);
+      this.gap = gap;
+      // Taper the perimeter into loose blossoms with two small, asymmetric sprays.
+      const base = Math.min(width,height);
+      const colorsAtCorners = [[0,4,10,1,6,2],[9,3,10,8,0,1]];
+      for (let n=0;n<200;n++) {
+        const corner = n % 2;
+        const side = rand() > .52;
+        const along = Math.pow(rand(),2.6);
+        const away = (rand()-.53)*(.027 + .10*(1-along)**3);
+        const u = side ? along : away, v = side ? away : along;
+        const x = left + (corner ? 1-u : u)*width;
+        const y = top + (corner ? 1-v : v)*height;
+        const prominence = (1-along)**3;
+        this.border.push({x,y,size:base*(.009+rand()**3*(.009+.057*prominence)),
+          phase:rand()*TAU, alpha:.38+rand()*.61, tile:colorsAtCorners[corner][Math.floor(rand()*6)]});
+      }
+      this.border.sort((a,b)=>a.size-b.size);
+    } else if (this.heart) {
+      const small = surface(240);
+      const ctx = small.getContext('2d');
+      ctx.drawImage(this.heart,0,0,240,240);
+      const data = ctx.getImageData(0,0,240,240).data;
+      const rand = randomSequence(303);
+      // Follow the actual outline, so small flowers can trail off the bouquet.
+      for (let i=0; i<4200; i++) {
+        const u=rand(), v=rand();
+        const ix=Math.floor(u*240), iy=Math.floor(v*240);
+        const offset=(iy*240+ix)*4;
+        if (data[offset+3]<180) continue;
+        const atEdge = ix<4 || ix>235 || iy<4 || iy>235 || [4,-4,960,-960].some(d=>data[offset+3+d*4]<50);
+        const pick = rand();
+        if (!atEdge && (pick > .21 || Math.max(data[offset],data[offset+1],data[offset+2])>195)) continue;
+        const choices = u<.32 ? [2,0,7,10,11,6] : u>.65 ? [8,3,9,10,9,0] : [4,0,5,1,10,6];
+        const tile = choices[Math.floor(rand()*choices.length)];
+        const spill = atEdge ? rand()**2.9*.29 : 0;
+        const x = cx + (u-.5)*width*(1+spill) + spill*width*(rand()-.5)*.65;
+        const y = cy + (v-.5)*height*(1+spill*.65) + spill*height*(rand()-.5)*.6;
+        const size = width * (atEdge ? .004+rand()**2*.028 : .009+rand()**2*.039);
+        this.cells.push({x,y,size,tile,edge:atEdge,phase:rand()*TAU,alpha:.52+rand()*.48,
+          delay:Math.hypot(u-.5,v-.5)*.89+rand()*.18,rank:rand()});
+      }
+    }
+  }
+
+  pulse(x,y) {
+    if (!this.tiles) return;
+    this.pulses.push({t:this.time,x,y});
+    if (this.pulses.length>4) this.pulses.shift();
+    this.spray(x,y,this.motionQuery.matches ? 3 : 36,1);
+    this.onBloom(x/this.w);
+  }
+
+  spray(x, y, count, force) {
+    const scale = limit(Math.min(this.w,this.h) / 570,.54,1.38);
+    for(let i=0;i<count;i++){
+      const angle=Math.random()*TAU, speed=(40+Math.random()*245)*force*scale;
+      this.sparks.push({x,y,t:this.time,phase:angle,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-47*scale,
+        rot:(Math.random()-.5)*6, tile:i%4===0? Math.floor(Math.random()*12):12+(i%4),
+        size:(8+Math.random()**2*33)*scale,span:.94+Math.random()*.78});
+    }
+    if (this.sparks.length>240) this.sparks.splice(0,this.sparks.length-240);
+  }
+
+  rebloom() {
+    this.started = this.time;
+    this.pulses.length = 0;
+    this.cursor.active = false;
+    this.holdStart = null;
+    if (!this.motionQuery.matches) this.spray(this.box.x,this.box.y,95,1.72);
+  }
+
+  frame(now) {
+    requestAnimationFrame(this.request);
+    if (document.hidden || now-this.last < 1000/50) return;
+    const dt = Math.min(.06, (now-this.last)*.001);
+    this.last = now;
+    this.time += dt;
+    const holding = this.photo && this.holdStart !== null && this.time-this.holdStart>.24;
+    this.reveal += ((holding?1:0)-this.reveal)*(1-Math.exp(-dt*(holding?4.5:6)));
+    const p = this.cursor;
+    const dist = Math.hypot(p.x-p.tx,p.y-p.ty);
+    p.x += (p.tx-p.x)*(1-Math.exp(-dt*22));
+    p.y += (p.ty-p.y)*(1-Math.exp(-dt*22));
+    p.force += ((p.active?1:0)-p.force)*(1-Math.exp(-dt*8));
+    if (p.active && dist > 6 && !this.motionQuery.matches && this.tiles) {
+      this.spray(p.x,p.y,Math.min(3,Math.ceil(dist/30)),.28);
+    }
+    this.windTime += this.motionQuery.matches ? 0 : dt*this.settings.wind*.021;
+    this.pulses = this.pulses.filter(wave => this.time-wave.t < 1.48);
+    this.sparks = this.sparks.filter(s => this.time-s.t < s.span);
+    this.render();
+  }
+
+  sky(ctx) {
+    const t = this.windTime;
+    const {width, left, top, height} = this.box;
+    ctx.drawImage(this.back,0,0,this.w,this.h);
+    for (const dot of this.lights) {
+      const x=dot.x+Math.sin(t*.25+dot.phase)*7, y=dot.y+Math.cos(t*.39+dot.phase)*10;
+      const opacity = .46 + .37*Math.sin(t*1.3 + dot.phase);
+      const r=dot.r;
+      ctx.globalAlpha=opacity;
+      ctx.fillStyle = '#ffdfc9';
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+      if (dot.star || r>1.3) {
+        glow(ctx,x,y,13*r,'255,144,158',.35);
+        if(dot.star) {
+          const d=3+r*3;
+          ctx.fillStyle = '#ffe8d9';
+          ctx.beginPath();ctx.moveTo(x,y-d*1.4);
+          ctx.quadraticCurveTo(x+.4,y-.4,x+d,y);
+          ctx.quadraticCurveTo(x+.4,y+.4,x,y+d*1.4);
+          ctx.quadraticCurveTo(x-.4,y+.4,x-d,y);
+          ctx.quadraticCurveTo(x-.4,y-.4,x,y-d*1.4);ctx.fill();
+        }
+      }
+    }
+    ctx.globalAlpha=1;
+    if (!this.tiles) return;
+    for (const f of this.drifters) {
+      const a = f.phase + t * f.speed;
+      let x = f.x + 27*Math.sin(a*.48);
+      let y = ((f.y+60 + t*f.speed*12)%(this.h+120))-60;
+      const dx=x-this.cursor.x,dy=y-this.cursor.y;
+      const push = this.cursor.force * Math.max(0,1-Math.hypot(dx,dy)/155);
+      x+=push*dx*.5;y+=push*dy*.5;
+      const inArt = x>left && x<left+width && y>top && y<top+height;
+      const quiet = y>this.h*.75 || y<80;
+      sprite(ctx,this.tiles[f.index],x,y,f.scale,f.spin+a*.39,.27+.58*Math.abs(Math.cos(a*.71)),
+        f.alpha*(inArt?.42:quiet?.5:1));
+    }
+  }
+
+  render() {
+    const ctx = this.ctx;
+    const p=this.cursor;
+    const {x:cx, y:cy, width, height, left, top} = this.box;
+    const calm = this.motionQuery.matches;
+    const elapsed = (this.time-this.started)*(calm?5:1);
+    const t = this.windTime;
+    ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
+    this.sky(ctx);
+    if (!this.tiles || (!this.photo && !this.heart)) return;
+    const radius = limit(Math.min(width,height)*.23,52,135);
+    const influence = p.force * (calm ? .48 : 1);
+    const scale = this.settings.size / 100;
+    const rise = smooth((elapsed - .12)/.88);
+    if (!this.photo) {
+      // Keep the original botanical detail behind the individual floating heads.
+      ctx.save();
+      ctx.translate(cx,cy+Math.sin(t*.83)*2);
+      const reveal = .76 + rise*.24;
+      ctx.scale(reveal,reveal);
+      ctx.globalAlpha=rise;
+      ctx.drawImage(this.heart,-width/2,-height/2,width,height);
+      ctx.restore();
+      if (influence>.01) {
+        ctx.save();
+        ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+        glow(ctx,p.x,p.y,radius*.84,'35,5,30',.85*influence);
+        ctx.restore();
+      }
+    } else {
+      ctx.save();
+      // A sparse underpainting connects the individual flowers without a hard frame.
+      const margin = Math.min(this.gap*2.4, width*.05, height*.05)*(1-this.reveal);
+      ctx.globalAlpha = (.34+.66*this.reveal)*rise;
+      ctx.beginPath();ctx.roundRect(left+margin,top+margin,width-margin*2,height-margin*2,margin*3);ctx.clip();
+      ctx.drawImage(this.photo,left,top,width,height);
+      if (influence>.01 && this.reveal<.99) {
+        ctx.beginPath();ctx.arc(p.x,p.y,radius*.69*influence,0,TAU);ctx.clip();
+        ctx.globalAlpha=rise*influence*(1-this.reveal);
+        ctx.drawImage(this.photo,left,top,width,height);
+      }
+      ctx.restore();
+    }
+
+    const boundary = this.settings.density / 100;
+    for (const f of this.cells) {
+      if (!this.photo && f.rank > boundary) continue;
+      const intro = elapsed>1.6 ? 1 : smooth((elapsed - f.delay*.92)/.74);
+      if (!intro) continue;
+      const breeze = Math.sin(t*1.36 + f.phase + f.y*.008);
+      let x = f.x + breeze * f.size * .08;
+      let y = f.y + Math.cos(t*1.11+f.phase)*f.size*.065;
+      let size = f.size * scale * intro;
+      let spin = f.phase + breeze*.14;
+      let alpha = f.alpha;
+      if (this.photo && this.reveal>.002) {
+        const k = smooth(this.reveal*1.43 - f.delay*.55);
+        alpha *= 1-k;
+        if (!calm) {
+          const dx=x-cx, dy=y-cy;
+          x+=k*(dx*.52-dy*.29);
+          y+=k*(dy*.52+dx*.29);
+          size*=1+k*.38;
+        }
+      }
+      if (intro < 1 && !calm) {
+        const away = (1-intro)**2;
+        const dx=f.x-cx,dy=f.y-cy;
+        x += (dx*.8-dy*.63+Math.sin(f.phase)*60)*away;
+        y += (dy*.8+dx*.63+Math.cos(f.phase)*60)*away;
+        spin += away*2.5;
+      }
+      if (influence>.01 && Math.abs(p.x-x)<radius && Math.abs(p.y-y)<radius) {
+        const dx=x-p.x, dy=y-p.y, dist=Math.sqrt(dx*dx + dy*dy);
+        if(dist<radius){
+          const k=influence*smooth(1-dist/radius);
+          const push=k*radius*.66/Math.max(.5,dist);
+          x += (dx - dy*.55)*push;
+          y += (dy + dx*.55)*push;
+          spin+=k*1.5;
+          size*=1+k*.6;
+          alpha*=1-.92*k*k;
+        }
+      }
+      for (const pulse of this.pulses) {
+        const age = (this.time - pulse.t)/1.48;
+        const dx=x-pulse.x, dy=y-pulse.y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        const band = Math.abs(dist - age*Math.max(width,height)*1.1);
+        if (band > radius*.67) continue;
+        const lift = (1-age)*smooth(1-band/(radius*.67))*(calm?.3:1);
+        size *= 1+lift*.85;
+        const push=lift*radius*.17 / Math.max(1,dist);
+        x+=dx*push;
+        y+=dy*push;
+        spin+=lift*.94;
+      }
+      if(this.photo){
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(this.paint,f.sx,f.sy,32,32,x-size/2,y-size/2,size,size);
+      } else {
+        sprite(ctx,this.tiles[f.tile],x,y,size,spin,.92,alpha);
+      }
+    }
+    ctx.globalAlpha=1;
+    if (this.photo && this.settings.trim) {
+      for (const f of this.border) {
+        const bend = Math.sin(t+f.phase);
+        sprite(ctx,this.tiles[f.tile],f.x+bend*2,f.y+Math.cos(t+f.phase)*2,f.size*rise,
+          f.phase+bend*.11,.92,f.alpha*(1-.75*this.reveal));
+      }
+    }
+    if (influence>.02) {
+      ctx.globalCompositeOperation='screen';
+      glow(ctx,p.x,p.y,radius*.88,'255,151,174',.13*influence);
+      ctx.globalCompositeOperation='source-over';
+    }
+    for(const s of this.sparks) {
+      const age=this.time-s.t, q=age/s.span;
+      const dx=(1-Math.exp(-1.45*age))/.99;
+      const x=s.x+s.vx*dx+10*Math.sin(s.phase+age*4);
+      const y=s.y+s.vy*dx + (calm?0:78)*age*age;
+      const turn=.21+.79*Math.abs(Math.sin(s.phase+age*3.4));
+      sprite(ctx,this.tiles[s.tile],x,y,s.size*(1-q*.42),s.phase+age*s.rot,turn,1-smooth((q-.35)/.65));
+    }
+  }
+}
