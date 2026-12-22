@@ -1,6 +1,8 @@
 # GUILIA
 
-[Open GUILIA](https://aryanjaykadu.github.io/petal-field/) and make a Valentine that blooms. It’s free, needs no account, and everything you make travels inside one link.
+This project has moved to [aryanjaykadu/guilia](https://github.com/aryanjaykadu/guilia). This address only forwards old links there.
+
+[Open GUILIA](https://aryanjaykadu.github.io/guilia/) and make a Valentine that blooms. It’s free, needs no account, and everything you make travels inside one link.
 
 ## What it can do
 
