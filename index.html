@@ -4,14 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#100915">
-  <meta name="description" content="A rose opens, then a name, a heart or your photo grows flower by flower. Add a note and save it as a card.">
+  <meta name="description" content="Make a Valentine that blooms. Your heartbeat, your voice, a secret under the flowers, all inside one link. Free, with no account.">
   <title>GUILIA</title>
   <meta property="og:title" content="GUILIA">
   <meta property="og:description" content="Something is waiting to bloom.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://aryanjaykadu.github.io/petal-field/assets/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/logo.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
+<body class="gated">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14"/></symbol>
@@ -27,6 +30,20 @@
       <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
       <symbol id="flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 9.400C8 7 9 2.500 12 2.500s4 4.500 0 6.900ZM14.500 11.200c1-4.500 5.500-4 6.500-1.200s-2.600 5-6.500 1.200ZM13.600 14.100c4.600.500 5.500 4.900 3 6.700s-5.700-1.700-3-6.700ZM10.400 14.100c2.700 5-.500 8.500-3 6.700s-1.600-6.200 3-6.700ZM9.500 11.200C5.600 15 2 12.800 3 10s5.500-3.300 6.500 1.200Z"/></symbol>
       <symbol id="letters" viewBox="0 0 24 24"><path d="M3 19 9 5l6 14M5.200 14h7.600M18 11v8m-2-8h4"/></symbol>
+      <symbol id="mirror" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2.500l1.500-2h6l1.500 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.600"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/></symbol>
+      <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
+      <symbol id="brush" viewBox="0 0 24 24"><path d="M4 18c4-9 6 3 9-3s4-9 7-9M4 21h16"/></symbol>
+      <symbol id="surprise" viewBox="0 0 24 24"><path d="M4 11h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM3 7.500h18V11H3ZM12 7.500V21M12 7.500C10 3 5.500 3.500 7 6.500c.500 1 3 1 5 1 2 0 4.500 0 5-1 1.500-3-3-3.500-5 1Z"/></symbol>
+      <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l2.500-7 5 14 2.500-7h5"/></symbol>
+      <symbol id="lips" viewBox="0 0 24 24"><path d="M2.500 11.500C6 9 7 6.500 9.500 6.500c1.200 0 1.900.500 2.500 1 .600-.500 1.300-1 2.500-1 2.500 0 3.500 2.500 7 5C18 16 15.500 18 12 18s-6-2-9.500-6.500ZM2.500 11.500c5-1 6 .500 9.500.500s4.500-1.500 9.500-.500"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10.500h18m-9 3v3l2 1"/></symbol>
+      <symbol id="wind" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6a2 2 0 1 1-2 2"/></symbol>
+      <symbol id="tune-note" viewBox="0 0 24 24"><path d="M9 18V5.500l11-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+      <symbol id="hidden" viewBox="0 0 24 24"><path d="M5 20h14M7 16.500h10M12 3v9m-3.500-3 3.500 3.500L15.500 9"/></symbol>
+      <symbol id="qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><path d="M14 14h3v3m4-3v7h-3m-4-1v1"/></symbol>
+      <symbol id="film" viewBox="0 0 24 24"><rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="m10.500 9 4 3-4 3Z"/></symbol>
+      <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
       <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3a2.85 2.85 0 0 1 4 4L9 19l-5 1ZM15 5l4 4"/></symbol>
     </defs>
   </svg>
@@ -36,9 +53,12 @@
     <section id="gate" aria-labelledby="gate-title">
       <p id="gate-title">GUILIA</p>
       <p id="gate-line">Something is waiting to bloom.</p>
+      <p id="countdown" hidden></p>
+      <label id="whoLabel" class="editor">Who are your flowers for?<input type="text" id="who" maxlength="16" placeholder="Their name" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
       <button id="open" class="primary" type="button">Open with music</button>
       <button id="openQuiet" class="text" type="button">Open quietly</button>
     </section>
+    <button id="kiss" type="button" aria-label="Kiss the screen to open" hidden></button>
     <header>
       <div class="brand">
         <svg class="emblem" viewBox="4 4 56 56" aria-hidden="true">
@@ -56,6 +76,7 @@
         <button id="sound" type="button" class="round" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
         <button id="fullscreen" type="button" class="round" aria-label="Enter fullscreen" title="Enter fullscreen"><svg><use href="#expand"/></svg></button>
         <button class="primary editor" id="choose" type="button"><svg><use href="#upload"/></svg><span>Upload photo</span></button>
+        <a class="primary" id="maker" href="https://aryanjaykadu.github.io/petal-field/" hidden>Make your own</a>
         <input type="file" id="file" accept="image/*" hidden>
       </div>
     </header>
@@ -72,10 +93,23 @@
       <button id="rebloom"><svg><use href="#spark"/></svg>Rebloom</button>
       <button id="pick" class="editor"><svg><use href="#flower"/></svg>Scenes</button>
       <button id="tune" class="editor"><svg><use href="#adjust"/></svg>Adjust</button>
+      <button id="magic" class="editor"><svg><use href="#surprise"/></svg>Surprises</button>
+      <button id="blow" aria-pressed="false" hidden><svg><use href="#wind"/></svg><span>Blow</span></button>
       <button id="write"><svg><use href="#note"/></svg><span>Add note</span></button>
-      <button id="download" class="editor"><svg><use href="#save"/></svg>Save</button>
+      <button id="reply" hidden><svg><use href="#link"/></svg>Send your yes</button>
+      <button id="download" class="editor"><svg><use href="#link"/></svg>Send</button>
     </div>
     <div id="drop" hidden><svg><use href="#upload"/></svg>Drop a photo to make it bloom</div>
+    <div id="paper" aria-hidden="true"></div>
+    <div id="drawbar" class="dock" role="group" aria-label="Drawing" hidden>
+      <button type="button" id="undo">Undo</button><button type="button" id="clear">Clear</button><button type="button" id="drawn" class="primary">Done</button>
+    </div>
+    <section id="mirrorBox" aria-label="Flower mirror" hidden>
+      <canvas id="glass" role="img" aria-label="Your camera, repainted live in flowers."></canvas>
+      <div class="dock" role="group" aria-label="Mirror tools">
+        <button type="button" id="mirrorClose">Close</button><button type="button" id="mirrorFlip">Flip</button><button type="button" id="mirrorClip">Clip</button><button type="button" id="mirrorShot" class="primary">Keep this</button>
+      </div>
+    </section>
     <p id="whisper" role="status" aria-live="polite"></p>
     <div id="status" role="status" aria-live="polite"></div>
   </main>
@@ -88,8 +122,14 @@
       <button type="button" data-source="heart"><svg><use href="#heart"/></svg>Heart</button>
       <button type="button" data-source="rose"><svg><use href="#flower"/></svg>Rose</button>
       <button type="button" data-source="photo"><svg><use href="#photo"/></svg>Photo</button>
+      <button type="button" data-source="mirror"><svg><use href="#mirror"/></svg>Mirror</button>
+      <button type="button" data-source="moon"><svg><use href="#moon"/></svg>Moon</button>
+      <button type="button" data-source="voice"><svg><use href="#mic"/></svg>Voice</button>
+      <button type="button" data-source="draw"><svg><use href="#brush"/></svg>Draw</button>
     </div>
     <label id="nameLabel">Name in flowers<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <label id="moonLabel" hidden>The night you met<input type="date" id="moonDay" max="2199-12-31" min="1900-01-01"></label>
+    <button type="button" id="again" class="chip" hidden></button>
     <fieldset id="moods"><legend>Mood</legend></fieldset>
   </dialog>
 
@@ -132,13 +172,61 @@
   </dialog>
   <dialog id="options" aria-labelledby="options-title">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <h2 id="options-title">Save your flowers</h2>
+    <h2 id="options-title">Send your flowers</h2>
+    <label for="url">Everything you made is inside this link</label>
+    <div class="copy"><input type="text" id="url" readonly><button type="button" id="copy" class="primary">Copy</button></div>
+    <p id="linkText"></p>
+    <a id="look" class="text" target="_blank" rel="noopener">See what they’ll see</a>
+    <button id="code" class="option"><svg><use href="#qr"/></svg><span>Flower code<small>A QR code made of petals, to print or hide</small></span><svg><use href="#next"/></svg></button>
+    <button id="story" class="option"><svg><use href="#film"/></svg><span>Story video<small>Upright, with music, for your status</small></span><svg><use href="#next"/></svg></button>
     <button id="still" class="option"><svg><use href="#photo"/></svg><span>Save image<small>PNG with your dedication</small></span><svg><use href="#next"/></svg></button>
-    <button id="card" class="option"><svg><use href="#note"/></svg><span>Save interactive card<small>HTML with flowers, sound and your note</small></span><svg><use href="#next"/></svg></button>
+    <button id="card" class="option"><svg><use href="#note"/></svg><span>Save offline card<small>One file that opens without internet</small></span><svg><use href="#next"/></svg></button>
     <p id="privacy">Open the card in a browser. It works offline.</p>
   </dialog>
+  <dialog id="surprises" class="side" aria-labelledby="surprises-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="surprises-title">Hide a surprise</h2>
+    <div class="treat"><svg><use href="#pulse"/></svg><div><b>Your heartbeat</b><small id="beatState"></small></div><button type="button" id="beatButton" class="chip">Measure</button></div>
+    <div class="treat"><svg><use href="#hidden"/></svg><div><label for="secret">A secret under the flowers</label><small>They blow the flowers away to read it.</small></div><input type="text" id="secret" maxlength="120" autocomplete="off"></div>
+    <div class="treat"><svg><use href="#lips"/></svg><div><label for="kissed">Seal it with a kiss</label><small>It opens when they kiss the screen.</small></div><input type="checkbox" id="kissed"></div>
+    <div class="treat"><svg><use href="#lock"/></svg><div><label for="opens">Keep it closed until</label><small>The bud opens a little more each day.</small></div><button type="button" id="valentine" class="chip">14 Feb</button><input type="date" id="opens"></div>
+    <div class="treat"><svg><use href="#tune-note"/></svg><div><b id="tuneName"></b><small>Every name has its own tune.</small></div><span class="pairs"><button type="button" id="tunePlay" class="chip">Play</button><button type="button" id="tuneSave" class="chip">Save</button></span></div>
+    <div class="treat"><svg><use href="#wind"/></svg><div><b>Blow on the flowers</b><small id="blowState">Uses your microphone.</small></div><button type="button" id="blowTry" class="chip" aria-pressed="false">Try it</button></div>
+  </dialog>
+
+  <dialog id="pulseBox" aria-labelledby="pulse-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="pulse-title">Lend it your heartbeat</h2>
+    <p class="lead" id="pulseText"></p>
+    <video id="pulseVideo" muted playsinline hidden></video>
+    <canvas id="pulseWave" width="720" height="180" aria-hidden="true"></canvas>
+    <div class="row"><button type="button" id="pulseCamera" class="primary">Use the camera</button><button type="button" id="pulseTap" class="chip big">Tap your pulse here</button></div>
+    <small id="pulseNote">Read on this device only. It’s for romance, not for medicine.</small>
+    <div class="row" id="pulseDone" hidden><button type="button" id="pulseAgain" class="text">Try again</button><button type="button" id="pulseUse" class="primary">Use this heartbeat</button></div>
+  </dialog>
+
+  <dialog id="voiceBox" aria-labelledby="voice-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="voice-title">Grow your voice</h2>
+    <p class="lead" id="voiceText"></p>
+    <canvas id="voiceWave" width="720" height="180" aria-hidden="true"></canvas>
+    <div class="row"><span></span><button type="button" id="voiceStart" class="primary">Start recording</button></div>
+  </dialog>
+
+  <dialog id="result" aria-labelledby="result-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="result-title"></h2>
+    <div id="media"></div>
+    <p id="resultText"></p>
+    <div class="row"><button type="button" id="resultShare" class="text">Share</button><button type="button" id="resultSave" class="primary">Save</button></div>
+  </dialog>
+
   <script id="renderer" src="./bloom.js"></script>
   <script id="petalrose" src="./rose.js"></script>
+  <script id="music" src="./sound.js"></script>
+  <script id="links" src="./link.js"></script>
+  <script id="senses" src="./senses.js"></script>
+  <script id="mirrors" src="./mirror.js"></script>
   <script id="app" type="module" src="./app.js"></script>
 </body>
 </html>

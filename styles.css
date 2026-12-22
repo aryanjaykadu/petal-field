@@ -235,4 +235,70 @@ legend{font-size:14px;padding:0;margin-bottom:10px;color:#f4e5eb}
 }
 @media(max-width:620px){.dock button svg{width:19px;height:19px}.dock button{font-size:11px}}
 @media(max-height:540px) and (min-aspect-ratio:1/1){#gate{inset:auto 0 14px}#gate-title{font-size:36px}#gate #gate-line{margin:4px 0 10px}#gate .primary{min-height:40px}}
+#gate label{color:#e6d5de;font-size:15px;font-weight:400;margin:0 0 16px}
+#gate input{width:min(300px,78vw);margin-top:10px;text-align:center;font:500 27px/1.2 var(--display);background:#1a0d1f99;border-color:#ffd8ea45;border-radius:16px;padding:10px 14px}
+.maker #gate-line{display:none}
+.maker #gate-title{margin-bottom:16px}
+.maker.gated #artbox{top:5dvh;bottom:calc(6dvh + 300px)}
+#countdown{font:500 clamp(26px,4.4dvh,40px)/1.1 var(--display);color:var(--blush);font-variant-numeric:tabular-nums}
+.locked #gate button{display:none}
+#kiss{position:absolute;border-radius:50%;z-index:4;touch-action:none;transition:box-shadow .55s,background-color .55s}
+#kiss.pressed{background:#ff6c9226;box-shadow:0 0 90px 40px #ff6c9244}
+a.primary,a.text{display:inline-flex;align-items:center;justify-content:center;border-radius:99px;text-decoration:none}
+#maker{height:46px;margin-left:6px}
+.chip{min-height:36px;padding:0 15px;border:1px solid var(--line);font-size:13px;color:var(--blush);background:#ffdeed0d;white-space:nowrap}
+.chip:hover{background:#ffdeed1f}
+.chip[aria-pressed=true],.dock [aria-pressed=true]{background:#ffd1df2b;color:var(--blush)}
+#again{margin-top:16px;width:100%}
+.treat{display:grid;grid-template-columns:21px 1fr auto;column-gap:13px;align-items:center;padding:13px 0;border-top:1px solid #ffd8ea1c}
+.treat svg{color:var(--blush)}
+.treat label,.treat b{font-size:14px;font-weight:550;margin:0;color:#f8ebf0}
+.treat small{margin-top:1px;font-size:12.5px;line-height:1.35}
+.treat>input:not([type=checkbox]){grid-column:2/-1;margin-top:9px;padding:9px 12px}
+.treat input[type=checkbox]{width:20px;height:20px;margin:0}
+.pairs{display:flex;gap:6px}
+input[type=date]{border:1px solid var(--line);background:#130b194d;padding:11px 13px;border-radius:12px;font-size:16px;color-scheme:dark}
+.lead{font-size:15px;line-height:1.5;color:#dcc9d3;margin:0 0 16px;min-height:45px}
+.lead b{display:block;font:500 58px/1 var(--display);color:var(--blush);margin-bottom:8px}
+#pulseWave,#voiceWave{width:100%;height:auto;display:block;border-radius:16px;background:#120a1880}
+#pulseNote{margin-top:14px}
+#pulseBox .row>*{flex:1}
+.big{min-height:46px;font-size:14px}
+.copy{display:flex;gap:8px;margin-top:8px}
+.copy input{margin:0;min-width:0;text-overflow:ellipsis;color:#dbc9d3}
+#linkText,#resultText{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 0}
+#look{display:inline-flex;font-size:14px;color:var(--blush);padding:10px 0;margin-bottom:8px}
+#options .option{padding:14px;margin-bottom:8px;font-size:15px}
+#media{display:flex;justify-content:center}
+#media>*{max-width:100%;max-height:54dvh;border-radius:16px;display:block}
+#drawbar,#mirrorBox .dock{z-index:5}
+#drawbar button,#mirrorBox .dock button{min-width:74px}
+.dock .primary{color:#2a1021}
+.dock .primary:hover{color:#2a1021;background-color:#ffdeea}
+#mirrorBox{position:absolute;inset:0;z-index:7;background:#0b0811}
+#glass{width:100%;height:100%;display:block}
+.drawing .dock:not(#drawbar),.drawing #signature{visibility:hidden}
+#paper{position:absolute;display:none;pointer-events:none;outline:1px dashed #ffd8ea45;outline-offset:4px;border-radius:14px}
+.drawing #paper{display:block}
+.drawing #scene{cursor:crosshair}
+.dock #reply{background:var(--blush);color:#2a1021}
+.dock #reply svg{color:inherit}
+#signature{padding:0 14px}
+.side#surprises,.side#scenes{overflow-y:auto}
+#hint{flex-wrap:wrap}
+#hint [hidden]+*{margin-left:0}
+@media(max-width:900px) and (min-height:541px),(max-aspect-ratio:1/1){
+  body:has(#scenes[open]) #artbox{bottom:calc(max(4.5dvh,22px) + 460px)}
+  body:has(#surprises[open]) #artbox{bottom:calc(max(4.5dvh,22px) + 62dvh)}
+  .treat{padding:10px 0}
+}
+@media(max-width:620px){
+  .dock{width:min(95vw,440px)}
+  .dock button{font-size:10.5px}
+  #maker{height:39px;min-height:0;padding:0 15px;font-size:13px}
+  .recipient .dock{width:auto;min-width:218px;max-width:95vw}
+  .recipient .dock button{min-width:86px;padding:0 8px}
+  #drawbar button,#mirrorBox .dock button{font-size:13px;min-width:0}
+}
+@media(max-height:540px) and (min-aspect-ratio:1/1){.maker.gated #artbox{top:4vh;bottom:4vh;left:2%;right:56%}.maker #gate{left:44%;bottom:auto;top:50%;transform:translateY(-50%)}#gate input{font-size:21px;margin-top:6px}#gate label{margin-bottom:10px}#maker{height:35px;min-height:0;font-size:13px;padding:0 14px}}
 @media(prefers-reduced-motion:reduce){#whisper.show{opacity:1}*,*::before,*::after{animation:none!important;transition:none!important}}

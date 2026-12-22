@@ -160,6 +160,11 @@ function drawName(ctx, name) {
   ctx.strokeText(name,0,0);
 }
 
+// Lips in a 200 by 108 box, for cards sealed with a kiss.
+const LIPS = 'M4 50C30 40 55 6 78 6 90 6 96 15 100 18 104 15 110 6 122 6 145 6 170 40 196 50 160 45 130 43 100 49 70 43 40 45 4 50ZM12 57C40 53 70 53 100 58 130 53 160 53 188 57 170 88 135 103 100 103 65 103 30 88 12 57Z';
+const RATIOS = {heart:1.14,rose:1.14,lips:200/108,draw:1,voice:1};
+const STROKE_POINTS = 700;
+
 class FlowerScene {
   constructor(canvas, settings, onBloom) {
     this.canvas = canvas;
@@ -169,6 +174,12 @@ class FlowerScene {
     this.mode = 'rose';
     this.name = '';
     this.mood = MOODS.rose;
+    this.extra = {bpm:0,secret:'',strokes:[],voice:null};
+    this.gust = 0;
+    this.breath = 0;
+    this.touches = new Map();
+    this.together = 0;
+    this.drawing = false;
     this.pulses = [];
     this.sparks = [];
     this.motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -187,18 +198,36 @@ class FlowerScene {
       p.ty = e.clientY - rect.top;
       if (!p.active) {p.x = p.tx; p.y = p.ty;}
       p.active = true;
+      if (this.touches.has(e.pointerId)) {
+        const old = this.touches.get(e.pointerId);
+        const speed = Math.hypot(p.tx-old.x,p.ty-old.y)/Math.max(8,e.timeStamp-old.at);
+        this.touches.set(e.pointerId,{x:p.tx,y:p.ty,at:e.timeStamp});
+        if (this.drawing) this.extendStroke(p.tx,p.ty);
+        else if (speed > 1.5 && this.touches.size === 1 && (this.mode !== 'rose' || this.extra.secret)) {
+          // A hard swipe is a breath of wind for anyone without a microphone.
+          this.breath = Math.min(1.2,this.breath+speed*.1);
+          this.holdStart = this.time;
+        }
+      }
     };
     canvas.addEventListener('pointermove', track);
     canvas.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       canvas.setPointerCapture(e.pointerId);
       track(e);
+      this.touches.set(e.pointerId,{x:this.cursor.tx,y:this.cursor.ty,at:e.timeStamp});
+      if (this.drawing) {
+        this.extra.strokes.push([]);
+        this.extendStroke(this.cursor.tx,this.cursor.ty);
+        return;
+      }
       this.holdStart = this.time;
       this.pulse(this.cursor.tx, this.cursor.ty);
     });
     for (const event of ['pointerleave','pointercancel','pointerup']) {
       canvas.addEventListener(event, e => {
         this.holdStart = null;
+        this.touches.delete(e.pointerId);
         if (e.pointerType !== 'mouse' || event !== 'pointerup') this.cursor.active = false;
       });
     }
@@ -214,13 +243,15 @@ class FlowerScene {
     this.setScene(this.mode, null, false);
   }
 
-  // mode is rose, name, heart or photo. The rose itself is drawn by rose.js above this canvas.
+  // mode is rose, name, heart, photo, moon, voice, draw or lips. The rose itself is drawn by rose.js above this canvas.
   setScene(mode, photo = null, animate = true) {
     this.mode = mode;
-    this.photo = mode === 'photo' ? photo : null;
+    this.photo = mode === 'photo' || mode === 'moon' ? photo : null;
+    this.gust = this.breath = 0;
+    this.unveiled = this.clearing = false;
     this.reveal = 0;
     this.holdStart = null;
-    this.canvas.setAttribute('aria-label', ({photo:'Your photo made of tiny flowers.',name:this.name + ' written in flowers.',rose:'A rose in bloom.',heart:'A heart woven from rose, peach and lavender flowers.'}[mode]) + ' Brush to scatter or tap to bloom.');
+    this.canvas.setAttribute('aria-label', ({photo:'Your photo made of tiny flowers.',name:this.name + ' written in flowers.',rose:'A rose in bloom.',heart:'A heart woven from rose, peach and lavender flowers.',moon:'A moon made of flowers.',voice:'A voice drawn as a flower.',draw:'A drawing planted in flowers.',lips:'Lips made of flowers.'}[mode]) + ' Brush to scatter or tap to bloom.');
     this.resize();
     if (animate) this.rebloom();
   }
@@ -234,7 +265,7 @@ class FlowerScene {
     this.canvas.height = Math.round(this.h * this.dpr);
     const area = document.querySelector('#artbox').getBoundingClientRect();
     const caption = document.querySelector('#caption').getBoundingClientRect();
-    let ratio = this.photo ? this.photo.width / this.photo.height : 1.14;
+    let ratio = this.photo ? this.photo.width / this.photo.height : RATIOS[this.mode] || 1.14;
     if (this.mode === 'name') {
       this.ctx.save();
       this.ctx.font = NAME_FONT;
@@ -360,24 +391,18 @@ class FlowerScene {
       ctx.scale(scale,scale);
       ctx.translate(ink.width/2, ink.up);
       drawName(ctx, this.name);
-      const data = ctx.getImageData(0,0,small.width,small.height).data;
-      const rand = randomSequence(515);
-      const unit = height / 200;
-      const gap = Math.max(unit*5.6, 2.1);
-      const tiles = this.mood.tiles;
-      const add = (x,y,size,edge) => this.cells.push({x,y,size,edge,tile:tiles[Math.floor(rand()*tiles.length)],
-        phase:rand()*TAU, alpha:.86+rand()*.14, rank:edge ? .3+rand()*.7 : rand()*.55,
-        delay:(x-left)/width*.7+rand()*.12, order:(x-left)/width+rand()*.07});
-      for (let y=0;y<height;y+=gap) for (let x=0;x<width;x+=gap) {
-        const px = x+(rand()-.5)*gap, py = y+(rand()-.5)*gap;
-        const ix = Math.floor(px/width*small.width), iy = Math.floor(py/height*small.height);
-        if (ix<0 || iy<0 || ix>=small.width || iy>=small.height || data[(iy*small.width+ix)*4+3]<130) continue;
-        add(left+px, top+py, unit*(8+rand()**2*9), false);
-        // A few larger heads and stray buds keep the lettering from looking stamped.
-        if (rand()<.045) add(left+px, top+py, unit*(19+rand()*11), false);
-        if (rand()<.05) add(left+px+(rand()-.5)*unit*34, top+py+(rand()-.5)*unit*34, unit*(3+rand()*5), true);
-      }
-      this.cells.sort((a,b)=>a.size-b.size);
+      this.plant(small, height/200, this.mood.tiles, (u,v,r)=>u+r*.07);
+    } else if (this.mode === 'lips') {
+      const small = surface(400,216);
+      const ctx = small.getContext('2d', {willReadFrequently:true});
+      ctx.scale(2,2);
+      ctx.fill(new Path2D(LIPS));
+      this.plant(small, height/150, [11,7,2,11,6], (u,v,r)=>Math.abs(u-.5)+r*.2);
+    } else if (this.mode === 'draw') {
+      this.planted = 0;
+      this.extra.strokes.forEach((points,i)=>points.forEach((_,j)=>this.plantStroke(points,j,i)));
+    } else if (this.mode === 'voice' && this.extra.voice) {
+      this.plantVoice(this.extra.voice.levels);
     } else if (this.mode === 'heart' && this.heart) {
       const small = surface(240);
       const ctx = small.getContext('2d');
@@ -407,8 +432,119 @@ class FlowerScene {
     }
     // Turn the growth order into an even 0-1 sequence, so no flower arrives with another.
     this.queue = [...this.cells].sort((a,b)=>a.order-b.order);
-    this.queue.forEach((f,i)=>{f.order = i/this.queue.length;});
+    // A voice keeps its own timing, so each petal opens on the sound that made it.
+    if (this.mode !== 'voice') this.queue.forEach((f,i)=>{f.order = i/this.queue.length;});
     this.landed = 0;
+  }
+
+  // Fill any painted shape with flowers. grow turns a position into its place in the queue.
+  plant(small, unit, tiles, grow) {
+    const {width,height,left,top} = this.box;
+    const data = small.getContext('2d').getImageData(0,0,small.width,small.height).data;
+    const rand = randomSequence(515);
+    const gap = Math.max(unit*5.6, 2.1);
+    const add = (x,y,size,edge) => this.cells.push({x:left+x,y:top+y,size,edge,tile:tiles[Math.floor(rand()*tiles.length)],
+      phase:rand()*TAU, alpha:.86+rand()*.14, rank:edge ? .3+rand()*.7 : rand()*.55,
+      delay:x/width*.7+rand()*.12, order:grow(x/width,y/height,rand())});
+    for (let y=0;y<height;y+=gap) for (let x=0;x<width;x+=gap) {
+      const px = x+(rand()-.5)*gap, py = y+(rand()-.5)*gap;
+      const ix = Math.floor(px/width*small.width), iy = Math.floor(py/height*small.height);
+      if (ix<0 || iy<0 || ix>=small.width || iy>=small.height || data[(iy*small.width+ix)*4+3]<130) continue;
+      add(px, py, unit*(8+rand()**2*9), false);
+      // A few larger heads and stray buds keep the shape from looking stamped.
+      if (rand()<.045) add(px, py, unit*(19+rand()*11), false);
+      if (rand()<.05) add(px+(rand()-.5)*unit*34, py+(rand()-.5)*unit*34, unit*(3+rand()*5), true);
+    }
+    this.cells.sort((a,b)=>a.size-b.size);
+  }
+
+  // Each stroke is a list of [x, y] between 0 and 1, so a drawing fits any screen.
+  extendStroke(x, y) {
+    const strokes = this.extra.strokes, points = strokes[strokes.length-1];
+    if (!points || strokes.reduce((n,s)=>n+s.length,0) >= STROKE_POINTS) return;
+    const {left,top,width,height} = this.box;
+    const point = [(x-left)/width,(y-top)/height];
+    if (point.some(v=>v<0 || v>1)) {
+      // Leaving the paper lifts the brush. Coming back starts a new stroke.
+      if (points.length) strokes.push([]);
+      return;
+    }
+    const last = points[points.length-1];
+    if (last && Math.hypot(point[0]-last[0],point[1]-last[1]) < .012) return;
+    points.push(point);
+    this.plantStroke(points,points.length-1,strokes.length-1,this.time);
+  }
+
+  plantStroke(points, index, seed, born) {
+    const {left,top,width,height} = this.box;
+    const rand = randomSequence(seed*977+index*131+7);
+    const [bx,by] = points[index], [ax,ay] = points[Math.max(0,index-1)];
+    const steps = Math.max(1,Math.round(Math.hypot((bx-ax)*width,(by-ay)*height)/(width*.013)));
+    for (let i=1;i<=steps;i++) {
+      const t = i/steps, bud = rand()<.22, spread = width*(bud ? .05 : .014);
+      this.cells.push({x:left+(ax+(bx-ax)*t)*width+(rand()-.5)*spread,y:top+(ay+(by-ay)*t)*height+(rand()-.5)*spread,
+        size:width*(bud ? .009+rand()*.012 : .026+rand()**2*.034),tile:this.mood.tiles[Math.floor(rand()*this.mood.tiles.length)],
+        phase:rand()*TAU,alpha:.88+rand()*.12,delay:rand()*.6,order:this.planted++,born});
+    }
+  }
+
+  // Time runs clockwise from the top. The louder the moment, the longer its petal.
+  plantVoice(levels) {
+    const {width,x:cx,y:cy} = this.box;
+    const rand = randomSequence(88), tiles = this.mood.tiles, R = width/2;
+    levels.forEach((level,i) => {
+      const angle = (i/levels.length-.25)*TAU, reach = R*(.3+.66*level);
+      for (let r=R*.19;r<reach;) {
+        const k = r/R, size = width*(.016+.052*k)*(.8+rand()*.5);
+        this.cells.push({x:cx+Math.cos(angle+(rand()-.5)*.05)*r,y:cy+Math.sin(angle+(rand()-.5)*.05)*r,size,
+          tile:tiles[Math.floor((k*1.5+rand()*.5)*tiles.length)%tiles.length],phase:rand()*TAU,alpha:.86+rand()*.14,
+          delay:i/levels.length*.8,order:.03+i/levels.length+k*.02});
+        r += size*.62;
+      }
+    });
+    for (let i=0;i<70;i++) {
+      const a = i*2.39996, r = Math.sqrt(i/70)*R*.18;
+      this.cells.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,size:width*.034,tile:i%3 ? 1 : 5,phase:a,alpha:1,delay:0,order:i*.0004});
+    }
+  }
+
+  // Two quick swells, like a real heartbeat.
+  beat() {
+    if (!this.extra.bpm || this.motionQuery.matches) return 1;
+    const p = this.time*this.extra.bpm/60%1;
+    return 1+.05*Math.exp(-(((p-.1)/.055)**2))+.028*Math.exp(-(((p-.33)/.07)**2));
+  }
+
+  // The hidden line, set as large as the space behind the flowers allows.
+  writeSecret(ctx, opacity) {
+    const {x,y,width,height} = this.box, text = this.extra.secret;
+    const w = Math.max(width,Math.min(this.w*.86,460)), h = Math.max(height,170);
+    let size = Math.min(h*.3,w*.15,92), lines;
+    for (;;size*=.93) {
+      ctx.font = 'italic 500 '+size+'px Cormorant, Georgia, serif';
+      lines = [''];
+      for (const word of text.split(/\s+/)) {
+        const next = (lines[lines.length-1]+' '+word).trim();
+        if (lines[lines.length-1] && ctx.measureText(next).width > w*.94) lines.push(word);
+        else lines[lines.length-1] = next;
+      }
+      const fits = lines.length*size*1.12 < h*.94 && lines.every(line=>ctx.measureText(line).width <= w*.98);
+      if (fits || size < 15) break;
+    }
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff4f2';
+    ctx.shadowColor = 'rgba('+this.mood.glows[2]+',1)';
+    ctx.shadowBlur = 34;
+    lines.forEach((line,i)=>ctx.fillText(line,x,y+(i-(lines.length-1)/2)*size*1.12));
+    ctx.restore();
+  }
+
+  // A shower from above, for a shaken phone.
+  storm() {
+    for (let i=0;i<9;i++) this.spray(this.w*(i+.5)/9,-20-Math.random()*60,12,.8);
   }
 
   pulse(x,y) {
@@ -432,12 +568,18 @@ class FlowerScene {
 
   // Seconds spent placing flowers one at a time, or 0 to open them together.
   get building() {
-    return this.settings.single && !this.motionQuery.matches ? this.settings.pace : 0;
+    if (this.motionQuery.matches) return 0;
+    if (this.mode === 'lips') return 2.4;
+    if (this.mode === 'voice') return this.extra.voice?.seconds || 4;
+    return this.settings.single ? this.settings.pace : 0;
   }
 
   rebloom() {
     this.started = this.time;
     this.landed = 0;
+    this.gust = this.breath = 0;
+    this.unveiled = false;
+    for (const f of this.cells) f.born = undefined;
     this.mask?.getContext('2d').clearRect(0,0,256,256);
     this.pulses.length = 0;
     this.cursor.active = false;
@@ -447,7 +589,7 @@ class FlowerScene {
 
   frame(now) {
     requestAnimationFrame(this.request);
-    if (document.hidden || now-this.last < 1000/50) return;
+    if (document.hidden || this.paused || now-this.last < 1000/50) return;
     const dt = Math.min(.06, (now-this.last)*.001);
     this.last = now;
     this.time += dt;
@@ -461,6 +603,26 @@ class FlowerScene {
     if (p.active && dist > 6 && !this.motionQuery.matches && this.tiles) {
       this.spray(p.x,p.y,Math.min(3,Math.ceil(dist/30)),.28);
     }
+    this.breath *= Math.exp(-dt*3.2);
+    if (this.breath > .12) {
+      this.gust = Math.min(1,this.gust+dt*this.breath*.85);
+      if (!this.motionQuery.matches) this.spray(this.box.x+(Math.random()-.5)*this.box.width,this.box.y+(Math.random()-.5)*this.box.height,2,.7);
+    } else if (this.clearing || (this.extra.secret && this.gust > .45)) this.gust = Math.min(1,this.gust+dt*.6);
+    else this.gust = Math.max(0,this.gust-dt*.4);
+    if (this.gust === 1 && this.extra.secret && !this.unveiled && this.mode !== 'lips') {this.unveiled = true; this.onSecret?.();}
+    if (this.extra.bpm) {
+      const turn = Math.floor(this.time*this.extra.bpm/60);
+      if (turn !== this.turn) {this.turn = turn; this.onBeat?.();}
+    }
+    if (this.touches.size === 2 && !this.drawing) {
+      // Two fingers, or two people, join with a stream of petals.
+      const [a,b] = [...this.touches.values()];
+      const t = Math.random();
+      this.spray(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,this.motionQuery.matches ? 1 : 3,.22);
+      const before = this.together;
+      this.together += dt;
+      if (before < 2 && this.together >= 2) {this.onTogether?.((a.x+b.x)/2,(a.y+b.y)/2);}
+    } else this.together = 0;
     this.windTime += this.motionQuery.matches ? 0 : dt*this.settings.wind*.021;
     this.pulses = this.pulses.filter(wave => this.time-wave.t < 1.48);
     this.sparks = this.sparks.filter(s => this.time-s.t < s.span);
@@ -535,6 +697,10 @@ class FlowerScene {
     ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
     this.sky(ctx);
     if (!this.tiles) return;
+    const beat = this.beat();
+    if (beat !== 1) {ctx.translate(cx,cy); ctx.scale(beat,beat); ctx.translate(-cx,-cy);}
+    const gust = this.gust, cover = 1-smooth(gust*1.7);
+    const curve = this.mode === 'voice' ? 1 : .45;
     const radius = limit(Math.min(width,height)*.23,52,135);
     const influence = p.force * (calm ? .48 : 1);
     const scale = this.settings.size / 100;
@@ -546,7 +712,7 @@ class FlowerScene {
       ctx.save();
       ctx.translate(cx,top+this.ink.up*height/this.ink.height);
       ctx.scale(width/this.ink.width,width/this.ink.width);
-      ctx.globalAlpha = .3*rise;
+      ctx.globalAlpha = .3*rise*cover;
       ctx.fillStyle = ctx.strokeStyle = 'rgb(' + this.mood.glows[2] + ')';
       drawName(ctx,this.name);
       ctx.restore();
@@ -556,8 +722,9 @@ class FlowerScene {
       ctx.translate(cx,cy+Math.sin(t*.83)*2);
       const reveal = pace ? 1 : .76 + rise*.24;
       ctx.scale(reveal,reveal);
-      if (pace && elapsed < pace+1.6) this.growHeart(ctx,elapsed,pace,width,height);
-      ctx.globalAlpha = pace ? smooth((elapsed-pace)/1.5) : rise;
+      if (gust > .02) ctx.globalAlpha = rise*cover;
+      else if (pace && elapsed < pace+1.6) this.growHeart(ctx,elapsed,pace,width,height);
+      if (gust <= .02) ctx.globalAlpha = pace ? smooth((elapsed-pace)/1.5) : rise;
       ctx.drawImage(this.heart,-width/2,-height/2,width,height);
       ctx.restore();
       if (influence>.01) {
@@ -570,7 +737,7 @@ class FlowerScene {
       ctx.save();
       // A sparse underpainting connects the individual flowers without a hard frame.
       const margin = Math.min(this.gap*2.4, width*.05, height*.05)*(1-this.reveal);
-      ctx.globalAlpha = (.34+.66*this.reveal)*rise;
+      ctx.globalAlpha = (.34+.66*this.reveal)*rise*cover;
       ctx.beginPath();ctx.roundRect(left+margin,top+margin,width-margin*2,height-margin*2,margin*3);ctx.clip();
       ctx.drawImage(this.photo,left,top,width,height);
       if (influence>.01 && this.reveal<.99) {
@@ -581,10 +748,13 @@ class FlowerScene {
       ctx.restore();
     }
 
+    if (this.extra.secret && gust > .3 && this.mode !== 'lips') this.writeSecret(ctx,smooth((gust-.3)/.55));
+
     const boundary = this.settings.density / 100;
     for (const f of this.cells) {
       if (!this.photo && f.rank > boundary) continue;
-      const intro = settled ? 1 : smooth((elapsed - (pace ? pace*f.order**.45 : f.delay*.92))/.74);
+      const intro = f.born !== undefined ? smooth((this.time-f.born)/.6) : settled ? 1
+        : smooth((elapsed - (pace ? pace*f.order**curve : f.delay*.92))/.74);
       if (!intro) continue;
       const breeze = Math.sin(t*1.36 + f.phase + f.y*.008);
       let x = f.x + breeze * f.size * .08;
@@ -602,7 +772,17 @@ class FlowerScene {
           size*=1+k*.38;
         }
       }
-      if (intro < 1 && !calm) {
+      if (gust > 0) {
+        const k = smooth((gust*1.36-f.phase*1.618%1)/.36);
+        if (k >= 1) continue;
+        if (!calm) {
+          x += k*k*this.w*(.34+.2*Math.sin(f.phase*3));
+          y -= k*this.h*(.1+.16*Math.sin(f.phase*5));
+          spin += k*5;
+        }
+        alpha *= 1-k;
+      }
+      if (intro < 1 && !calm && f.born === undefined) {
         const away = (1-intro)**2;
         const dx=f.x-cx,dy=f.y-cy;
         if (pace) {
@@ -650,11 +830,11 @@ class FlowerScene {
       }
     }
     ctx.globalAlpha=1;
-    if (this.photo && this.settings.trim) {
+    if (this.mode === 'photo' && this.settings.trim && cover > .01) {
       for (const f of this.border) {
         const bend = Math.sin(t+f.phase);
         sprite(ctx,this.tiles[f.tile],f.x+bend*2,f.y+Math.cos(t+f.phase)*2,f.size*rise,
-          f.phase+bend*.11,.92,f.alpha*(1-.75*this.reveal));
+          f.phase+bend*.11,.92,f.alpha*(1-.75*this.reveal)*cover);
       }
     }
     if (influence>.02) {

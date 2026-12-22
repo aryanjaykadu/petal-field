@@ -107,6 +107,8 @@ class Rose {
     this.canvas = canvas;
     this.bloom = 0; this.scatter = 0; this.spin = .4; this.pull = 0; this.time = 0;
     this.visible = false;
+    this.wind = () => 0;
+    this.beat = () => 1;
     const gl = this.gl = canvas.getContext('webgl2', {alpha:true, antialias:true, premultipliedAlpha:true});
     if (!gl) return;
     const program = gl.createProgram();
@@ -206,12 +208,12 @@ class Rose {
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const b = this.bloom, k = smooth(b*1.15);
-    const breath = b < .01 ? 1+.012*Math.sin(this.time*1.9) : 1;
+    const breath = (this.motion || b > .32 ? 1 : 1+.012*Math.sin(this.time*1.9))*this.beat();
     const pixels = size*(.64 + (.35-.64)*k)*breath;
     const tilt = .16 + .82*k;
     const rise = (.42 - .22*k)*pixels;
     gl.uniform1f(at.bloom,b);
-    gl.uniform1f(at.scatter,this.scatter);
+    gl.uniform1f(at.scatter,Math.max(this.scatter,this.wind()));
     gl.uniform1f(at.spin,this.spin);
     gl.uniform1f(at.tilt,tilt);
     gl.uniform1f(at.breeze,this.time);
