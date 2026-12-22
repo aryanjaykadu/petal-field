@@ -1,6 +1,6 @@
 {
-  "name": "petal-field",
-  "version": "1.0.0",
+  "name": "guilia",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GUILIA">
+  <defs>
+    <linearGradient id="g" x2=".5" y2="1"><stop stop-color="#ffe9df"/><stop offset=".5" stop-color="#ffafc6"/><stop offset="1" stop-color="#e66491"/></linearGradient>
+    <path id="p" d="M0-2.4C-5.4-5.4-5.6-12.6 0-13.4 5.6-12.6 5.4-5.4 0-2.4Z"/>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#1b0f20"/>
+  <path d="M46.5 16.2A21 21 0 1 0 53 34" fill="none" stroke="url(#g)" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M46.5 16.2C46 9.500 50 6.500 56 6.500 56.500 12.500 53 16.500 46.500 16.200Z" fill="#a9c79a"/>
+  <g transform="translate(37 34)" fill="url(#g)">
+    <use href="#p"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/>
+    <circle r="3.300" fill="#ffd68b"/>
+  </g>
+</svg>

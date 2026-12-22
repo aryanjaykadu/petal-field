@@ -43,5 +43,5 @@ createServer(async (request, response) => {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }
 }).listen(port, host, () => {
-  console.log(`Petal Field is ready at http://${host}:${port}/`);
+  console.log(`GUILIA is ready at http://${host}:${port}/`);
 });

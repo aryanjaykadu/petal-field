@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#100915">
-  <meta name="description" content="Make a living portrait from tiny flowers. Add a personal note and save a card that blooms when touched.">
-  <title>Petal Field — an interactive flower portrait</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ctext y='40' font-size='45' fill='%23ffb2ca'%3E✿%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="A rose opens, then a name, a heart or your photo grows flower by flower. Add a note and save it as a card.">
+  <title>GUILIA</title>
+  <meta property="og:title" content="GUILIA">
+  <meta property="og:description" content="Something is waiting to bloom.">
+  <link rel="icon" href="./assets/logo.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -23,22 +25,32 @@
       <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 4-4 3 3 5-6 5 6"/></symbol>
       <symbol id="heart" viewBox="0 0 24 24"><path d="M20.5 5.7C18.3 3 14.2 3.4 12 6.3 9.8 3.4 5.7 3 3.5 5.7-1 11.6 7 17.1 12 21c5-3.9 13-9.4 8.5-15.3Z"/></symbol>
       <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 9.400C8 7 9 2.500 12 2.500s4 4.500 0 6.900ZM14.500 11.200c1-4.500 5.500-4 6.500-1.200s-2.600 5-6.500 1.200ZM13.600 14.100c4.600.500 5.500 4.900 3 6.700s-5.700-1.700-3-6.700ZM10.400 14.100c2.700 5-.500 8.500-3 6.700s-1.600-6.200 3-6.700ZM9.500 11.200C5.600 15 2 12.800 3 10s5.500-3.300 6.500 1.200Z"/></symbol>
+      <symbol id="letters" viewBox="0 0 24 24"><path d="M3 19 9 5l6 14M5.200 14h7.600M18 11v8m-2-8h4"/></symbol>
       <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3a2.85 2.85 0 0 1 4 4L9 19l-5 1ZM15 5l4 4"/></symbol>
     </defs>
   </svg>
   <main id="garden">
     <canvas id="scene" role="img" aria-label="A heart woven from flowers. Brush to scatter them or tap to send a wave of petals."></canvas>
+    <canvas id="rose" aria-hidden="true"></canvas>
+    <section id="gate" aria-labelledby="gate-title">
+      <p id="gate-title">GUILIA</p>
+      <p id="gate-line">Something is waiting to bloom.</p>
+      <button id="open" class="primary" type="button">Open with music</button>
+      <button id="openQuiet" class="text" type="button">Open quietly</button>
+    </section>
     <header>
       <div class="brand">
-        <svg class="emblem" viewBox="-22 -22 44 44" aria-hidden="true">
+        <svg class="emblem" viewBox="4 4 56 56" aria-hidden="true">
           <defs>
-            <linearGradient id="petal" x2=".3" y2="1"><stop stop-color="#ffe9df"/><stop offset=".48" stop-color="#ffafc6"/><stop offset="1" stop-color="#e66491"/></linearGradient>
-            <path id="leaf" fill="url(#petal)" d="M0-2C-2-4-6.8-11-5-16-3.4-21-1.5-19.5 0-18.7 2-20.1 5-20 5.5-15.2 6.4-10 2.2-4 0-2Z"/>
+            <linearGradient id="tone" x2=".5" y2="1"><stop stop-color="#ffe9df"/><stop offset=".5" stop-color="#ffafc6"/><stop offset="1" stop-color="#e66491"/></linearGradient>
+            <path id="leaf" d="M0-2.4C-5.4-5.4-5.6-12.6 0-13.4 5.6-12.6 5.4-5.4 0-2.4Z"/>
           </defs>
-          <use href="#leaf" transform="rotate(0)"/><use href="#leaf" transform="rotate(40)"/><use href="#leaf" transform="rotate(80)"/><use href="#leaf" transform="rotate(120)"/><use href="#leaf" transform="rotate(160)"/><use href="#leaf" transform="rotate(200)"/><use href="#leaf" transform="rotate(240)"/><use href="#leaf" transform="rotate(280)"/><use href="#leaf" transform="rotate(320)"/>
-          <circle r="3.4" fill="#ffd68b"/>
+          <path d="M46.5 16.2A21 21 0 1 0 53 34" fill="none" stroke="url(#tone)" stroke-width="4.4" stroke-linecap="round"/>
+          <path d="M46.5 16.2C46 9.5 50 6.5 56 6.5 56.5 12.5 53 16.5 46.5 16.2Z" fill="#a9c79a"/>
+          <g transform="translate(37 34)" fill="url(#tone)"><use href="#leaf"/><use href="#leaf" transform="rotate(72)"/><use href="#leaf" transform="rotate(144)"/><use href="#leaf" transform="rotate(216)"/><use href="#leaf" transform="rotate(288)"/><circle r="3.3" fill="#ffd68b"/></g>
         </svg>
-        Petal Field
+        <span>GUILIA</span>
       </div>
       <div class="top-actions">
         <button id="sound" type="button" class="round" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
@@ -58,21 +70,37 @@
     </div>
     <div class="dock" role="group" aria-label="Flower tools">
       <button id="rebloom"><svg><use href="#spark"/></svg>Rebloom</button>
+      <button id="pick" class="editor"><svg><use href="#flower"/></svg>Scenes</button>
       <button id="tune" class="editor"><svg><use href="#adjust"/></svg>Adjust</button>
       <button id="write"><svg><use href="#note"/></svg><span>Add note</span></button>
       <button id="download" class="editor"><svg><use href="#save"/></svg>Save</button>
     </div>
     <div id="drop" hidden><svg><use href="#upload"/></svg>Drop a photo to make it bloom</div>
+    <p id="whisper" role="status" aria-live="polite"></p>
     <div id="status" role="status" aria-live="polite"></div>
   </main>
 
-  <dialog id="settings" aria-labelledby="settings-title">
+  <dialog id="scenes" class="side" aria-labelledby="scenes-title">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="scenes-title">Choose a scene</h2>
+    <div class="tiles" id="sourceChoice">
+      <button type="button" data-source="name"><svg><use href="#letters"/></svg>Name</button>
+      <button type="button" data-source="heart"><svg><use href="#heart"/></svg>Heart</button>
+      <button type="button" data-source="rose"><svg><use href="#flower"/></svg>Rose</button>
+      <button type="button" data-source="photo"><svg><use href="#photo"/></svg>Photo</button>
+    </div>
+    <label id="nameLabel">Name in flowers<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <fieldset id="moods"><legend>Mood</legend></fieldset>
+  </dialog>
+
+  <dialog id="settings" class="side" aria-labelledby="settings-title">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="settings-title">Adjust flowers</h2>
-    <div class="choice" id="sourceChoice" hidden>
-      <button data-source="photo"><svg><use href="#photo"/></svg>My photo</button>
-      <button data-source="heart"><svg><use href="#heart"/></svg>Floral heart</button>
+    <div class="choice" id="styleChoice" role="group" aria-label="How the picture blooms">
+      <button type="button" data-single="true">One by one</button>
+      <button type="button" data-single="false">All at once</button>
     </div>
+    <label class="slider" id="paceLabel" for="pace">Bloom time<output id="paceOut"></output><input id="pace" type="range" min="4" max="24"></label>
     <label class="trim" id="trimLabel" hidden><input type="checkbox" id="trim" checked>Floral corners</label>
     <label class="slider" for="density">Flower density<output id="densityOut"></output><input id="density" type="range" min="15" max="100"></label>
     <label class="slider" for="size">Bloom size<output id="sizeOut"></output><input id="size" type="range" min="60" max="155" step="5"></label>
@@ -87,6 +115,9 @@
       <label>Dedication<input type="text" id="dedication" maxlength="42" placeholder="For you, always." autocomplete="off"></label>
       <label>Your note<textarea id="words" rows="4" maxlength="480" placeholder="My favorite memory of us…" ></textarea></label>
       <button id="inspire" type="button"><svg><use href="#spark"/></svg>Give me a first line</button>
+      <label>Petal notes<textarea id="petals" rows="4" maxlength="900" aria-describedby="petals-help"></textarea></label>
+      <small id="petals-help">One per line. Each tap on the flowers shows the next one.</small>
+      <label class="trim"><input type="checkbox" id="ask">Ask “Will you be my Valentine?”</label>
       <label>From<input type="text" id="author" maxlength="44" placeholder="Your name" autocomplete="off"></label>
       <div class="row"><button id="preview" class="text" type="button">Preview</button><button class="primary" type="submit">Save note</button></div>
     </form>
@@ -96,6 +127,7 @@
     <canvas id="pressed" width="440" height="300" aria-hidden="true"></canvas>
     <svg class="heart-icon"><use href="#heart"/></svg>
     <h2 id="read-title"></h2><p id="bodyText"></p><p id="sender"></p>
+    <div id="question" hidden><p>Will you be my Valentine?</p><div><button type="button" class="yes">Yes</button><button type="button" class="yes">Yes, always</button></div></div>
     <button id="editAgain" class="text editor"><svg><use href="#pencil"/></svg>Edit note</button>
   </dialog>
   <dialog id="options" aria-labelledby="options-title">
@@ -106,6 +138,7 @@
     <p id="privacy">Open the card in a browser. It works offline.</p>
   </dialog>
   <script id="renderer" src="./bloom.js"></script>
+  <script id="petalrose" src="./rose.js"></script>
   <script id="app" type="module" src="./app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
-# Petal Field artwork
+# GUILIA artwork
 
-Both original PNGs were made with the built-in image generation tool. The first forms the center of the opening scene. The second supplies individual flowers and petals for the live canvas and the stationery.
+The logo ([logo.svg](logo.svg)) and the opening rose ([rose.js](../rose.js)) are drawn in code. Both original PNGs were made with the built-in image generation tool. The first forms the center of the opening scene. The second supplies individual flowers and petals for the live canvas and the stationery.
 
 ## [heart.png](heart.png)
 
